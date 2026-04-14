@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Signal AI Request Demo</title>
+<style>
+  /* --- CORE VARIABLES & RESET --- */
+  :root {
+    --signal-purple: #6246ea;
+    --signal-dark: #1e1e24;
+    --signal-text: #4b4b4b;
+    --signal-bg: #fdfdfd;
+    --signal-gradient: linear-gradient(135deg, #582be8 0%, #d6249f 100%);
+    --radius-sm: 8px;
+    --radius-lg: 16px;
+  }
+  
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+
+  body {
+    background-color: var(--signal-bg);
+    height: 100vh;
+    overflow: hidden; /* Locks the main body so we have a true split-screen app feel */
+  }
+
+  .demo-container {
+    display: flex;
+    flex-wrap: nowrap; /* Prevents awkward column wrapping on mid-sized screens */
+    background-color: var(--signal-bg);
+    height: 100vh;
+    width: 100%;
+  }
+
+  /* --- LEFT COLUMN: VALUE PROP --- */
+  .left-col {
+    flex: 1;
+    min-width: 350px;
+    background: #f5f4ee;
+    padding: clamp(30px, 5vw, 60px) clamp(30px, 5vw, 60px); 
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start; 
+    position: relative;
+    height: 100vh;
+    overflow-y: auto; /* Allows left column to scroll if screen is very short */
+  }
+
+  .brand-logo {
+    font-weight: 700;
+    font-size: 20px;
+    color: var(--signal-dark);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: clamp(20px, 4vh, 40px);
+  }
+  
+  .brand-logo img {
+    height: 36px; 
+    width: auto;
+    display: block;
+  }
+
+  .hero-text h2 {
+    font-size: clamp(26px, 3vw, 36px);
+    line-height: 1.25;
+    color: var(--signal-dark);
+    margin-bottom: 16px;
+    letter-spacing: -0.5px;
+  }
+
+  .hero-text p {
+    color: var(--signal-text);
+    line-height: 1.6;
+    font-size: clamp(15px, 1.5vw, 17px);
+    margin-bottom: clamp(20px, 4vh, 40px);
+    max-width: 90%;
+  }
+
+  /* Dynamic Hero Image Style */
+  .hero-visual {
+    width: 100%;
+    max-width: 480px; 
+    max-height: 35vh; 
+    object-fit: contain; 
+    margin-bottom: 30px; 
+    display: block;
+    transition: opacity 0.2s ease-in-out;
+  }
+
+  .testimonial {
+    font-size: clamp(13px, 1.2vw, 15px);
+    color: #555;
+    border-left: 3px solid #d6249f;
+    padding-left: 18px;
+    line-height: 1.6;
+    margin-top: 20px; /* Fixed margin instead of auto to prevent layout clipping */
+    margin-bottom: 40px; /* Ensures padding at the absolute bottom of scroll */
+    max-width: 95%;
+  }
+  
+  .testimonial strong { 
+    display: block; 
+    margin-top: 10px; 
+    color: var(--signal-dark); 
+    font-weight: 600;
+  }
+
+  /* --- RIGHT COLUMN: INTERACTIVE FORM --- */
+  .right-col {
+    flex: 1.2;
+    min-width: 400px;
+    padding: clamp(30px, 5vw, 60px); 
+    background: white;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow-y: auto; /* Allows right column to scroll its content if screen is short */
+  }
+
+  .form-container {
+    width: 100%;
+    max-width: 550px; 
+    margin: 0 auto; 
+    display: flex;
+    flex-direction: column;
+    /* Height removed to allow content to dictate natural scroll height */
+  }
+
+  .form-header { margin-bottom: 25px; }
+  .form-header h3 { font-size: 26px; color: var(--signal-dark); margin-bottom: 6px; letter-spacing: -0.5px; }
+  .form-header p { color: #666; font-size: 15px; }
+
+  /* TOGGLE SELECTOR */
+  .product-selector {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 24px;
+    width: 100%;
+  }
+
+  .option-card {
+    flex: 1;
+    border: 2px solid #eaeaea;
+    border-radius: var(--radius-sm);
+    padding: 16px;
+    cursor: pointer; 
+    transition: all 0.2s ease;
+    position: relative;
+    background: #fff;
+  }
+  
+  .option-card:hover {
+    border-color: #d1d1d1;
+    background-color: #fafafa;
+  }
+
+  .option-card.selected {
+    border-color: #582be8;
+    background-color: rgba(88, 43, 232, 0.03);
+  }
+
+  .option-card.selected::after {
+    content: '✓';
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    color: #582be8;
+    font-weight: bold;
+    font-size: 14px;
+  }
+
+  .card-title { font-weight: 700; font-size: 14px; color: var(--signal-dark); display: block; margin-bottom: 4px; }
+  .card-desc { font-size: 12px; color: #666; line-height: 1.4; }
+
+  /* IFRAME CONTAINER */
+  .iframe-wrapper {
+    width: 100%;
+    position: relative; 
+    min-height: 700px; /* Guarantees the iframe always has enough height to render nicely */
+    background: #fff;
+    margin-bottom: 40px; /* Spacing at the bottom of the scroll */
+  }
+
+  #form-iframe {
+      border: none !important;
+      display: block;
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      top: 0;
+      left: 0;
+  }
+
+  /* Trigger stacked mobile layout earlier (tablets & small laptops) to prevent horizontal squishing */
+  @media (max-width: 992px) {
+    body { height: auto; overflow: visible; }
+    .demo-container { flex-direction: column; height: auto; }
+    .left-col { height: auto; overflow-y: visible; min-height: 0; }
+    .right-col { height: auto; overflow-y: visible; min-width: 100%; padding: 40px 20px; }
+    .form-container { max-width: 100%; }
+    .iframe-wrapper { height: 700px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="demo-container">
+  <div class="left-col">
+    <div>
+      <div class="brand-logo">
+        <img src="logo.png" alt="Signal AI" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+        <span style="display:none; font-size: 24px;">Signal AI</span>
+      </div>
+      
+      <div class="hero-text">
+        <h2>Find the signal in the noise.</h2>
+        <p>Join Fortune 500 companies transforming external data into actionable risk & reputation insights.</p>
+      </div>
+
+      <img id="hero-image" src="ASK_AIQ_HERO-1.png" alt="Hero Image" class="hero-visual">
+    </div>
+
+    <div class="testimonial">
+      "Thanks to our ‘always on’ Signal AI Dashboards, I can track all individual KPIs and events on a daily basis and then work with the Signal AI analysts who help me to verify, organise and scrutinise large volumes of AI-organised data into human-enriched reports."
+      <strong>— Edyta Borowy, L&G</strong>
+    </div>
+  </div>
+
+  <div class="right-col">
+    <div class="form-container">
+      
+      <div class="form-header">
+        <h3>Request a Demo</h3>
+        <p>Access your demo.</p>
+      </div>
+
+      <div class="product-selector">
+        <div class="option-card" id="option-risk">
+          <span class="card-title">Risk Platform</span>
+          <span class="card-desc">Proactive identification & ongoing surveillance.</span>
+        </div>
+
+        <div class="option-card selected" id="option-aiq">
+          <span class="card-title">Ask AIQ</span>
+          <span class="card-desc">Instant, generative AI insights & answers.</span>
+        </div>
+      </div>
+
+      <div class="iframe-wrapper">
+          <div style="position: absolute; top: 45%; left: 0; right: 0; text-align: center; z-index: 0; color: #999; font-size: 13px;">
+               <br>
+              <span style="font-size: 11px; opacity: 0.7;"></span>
+          </div>
+
+        <iframe 
+          id="form-iframe"
+          src="https://go.signal-ai.com/l/501881/2026-01-13/2bfy7zk" 
+          type="text/html" 
+          frameborder="0" 
+          allowTransparency="true" 
+          style="z-index: 1;">
+        </iframe>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+  // --- CONFIGURATION ---
+  
+  const urlAIQ = "https://go.signal-ai.com/l/501881/2026-01-13/2bfy7zk";
+  const urlRisk = "https://go.signal-ai.com/l/501881/2026-01-19/2bfz4s5";
+
+  const imgAIQ = "ASK_AIQ_HERO-1.png";
+  const imgRisk = "Risk_Platform_hero_2.png";
+
+  const btnRisk = document.getElementById('option-risk');
+  const btnAIQ = document.getElementById('option-aiq');
+  const iframe = document.getElementById('form-iframe');
+  const heroImage = document.getElementById('hero-image');
+
+  function setPageState(isRisk) {
+      if (isRisk) {
+          btnRisk.classList.add('selected');
+          btnAIQ.classList.remove('selected');
+          iframe.src = urlRisk;
+          heroImage.src = imgRisk;
+      } else {
+          btnAIQ.classList.add('selected');
+          btnRisk.classList.remove('selected');
+          iframe.src = urlAIQ;
+          heroImage.src = imgAIQ;
+      }
+  }
+
+  btnRisk.addEventListener('click', function() { setPageState(true); });
+  btnAIQ.addEventListener('click', function() { setPageState(false); });
+
+  // Handle Back Button 
+  window.addEventListener( "pageshow", function ( event ) {
+      var historyTraversal = event.persisted || 
+                             ( typeof window.performance != "undefined" && 
+                               window.performance.navigation.type === 2 );
+      
+      if ( historyTraversal ) {
+        const isRiskSelected = btnRisk.classList.contains('selected');
+        const targetUrl = isRiskSelected ? urlRisk : urlAIQ;
+
+        iframe.src = 'about:blank';
+        
+        setTimeout(function() {
+            iframe.src = targetUrl;
+            heroImage.src = isRiskSelected ? imgRisk : imgAIQ;
+        }, 100); 
+      }
+  });
+</script>
+
+</body>
+</html>
